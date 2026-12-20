@@ -1,0 +1,27 @@
+{
+  "args": {
+    "epochs": 3,
+    "folds": 10,
+    "folds_run": 1,
+    "batch_size": 10,
+    "lr": 0.001,
+    "max_samples": 0,
+    "seed": 42,
+    "data": "beats_denoised.npz",
+    "out": "step3_denoised_A_smoke.json"
+  },
+  "folds": [
+    {
+      "acc": 0.99594682230869,
+      "sen": 0.9953252824308532,
+      "spec": 0.9990328820116054,
+      "ppv": 0.9998043435726863,
+      "tn": 1033,
+      "fp": 1,
+      "fn": 24,
+      "tp": 5110
+    }
+  ],
+  "mean_acc": 0.99594682230869,
+  "std_acc": 0.0
+}

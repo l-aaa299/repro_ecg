@@ -26,7 +26,8 @@ import torch.nn as nn
 from sklearn.model_selection import StratifiedKFold
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATA = os.path.join(ROOT, "data", "processed", "beats_noisy.npz")
+DATA_DIR = os.path.join(ROOT, "data", "processed")
+DATA = os.path.join(DATA_DIR, "beats_noisy.npz")
 RESULT_DIR = os.path.join(ROOT, "results")
 
 
@@ -150,6 +151,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--max-samples", type=int, default=0, help="只取前 N 个样本（0=全部）")
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--data", type=str, default="beats_noisy.npz",
+                    help="data/processed 下的 npz 文件名（如 beats_denoised.npz）")
     ap.add_argument("--out", type=str, default="step2_noisy_results.json")
     args = ap.parse_args()
 
@@ -162,14 +165,17 @@ def main():
 
     check_shapes(device)
 
-    d = np.load(DATA, allow_pickle=True)
+    data_path = args.data if os.path.isabs(args.data) else os.path.join(DATA_DIR, args.data)
+    print(f"数据文件: {data_path}")
+    d = np.load(data_path, allow_pickle=True)
     X, y = d["X"].astype(np.float32), d["y"].astype(np.int64)
     if args.max_samples and args.max_samples < len(y):
         idx = np.random.permutation(len(y))[:args.max_samples]
         idx.sort()
         X, y = X[idx], y[idx]
+    paper_ref = 95.22 if "denoised" in os.path.basename(data_path) else 93.53
     print(f"样本数: {len(y):,}  正常(0): {int((y==0).sum()):,}  心梗(1): {int((y==1).sum()):,}")
-    print(f"对照: 论文带噪版本准确率 93.53%；{'全猜心梗' if True else ''}基线准确率 = {y.mean()*100:.2f}%")
+    print(f"对照: 论文对应版本准确率 {paper_ref:.2f}%；全猜心梗基线准确率 = {y.mean()*100:.2f}%")
     print()
 
     skf = StratifiedKFold(n_splits=args.folds, shuffle=True, random_state=args.seed)
@@ -191,7 +197,7 @@ def main():
     for i, r in enumerate(results, 1):
         print(f"  折 {i}: acc={r['acc']*100:.2f}%  SEN={r['sen']*100:.2f}%  SPEC={r['spec']*100:.2f}%  "
               f"PPV={r['ppv']*100:.2f}%  混淆矩阵 TN={r['tn']} FP={r['fp']} FN={r['fn']} TP={r['tp']}")
-    print(f"平均准确率: {np.mean(accs)*100:.2f}% ± {np.std(accs)*100:.2f}%  (论文: 93.53%)")
+    print(f"平均准确率: {np.mean(accs)*100:.2f}% ± {np.std(accs)*100:.2f}%  (论文: {paper_ref:.2f}%)")
     if len(folds) > 1:
         acc_tot = (tot["tp"] + tot["tn"]) / max(sum(tot.values()), 1)
         print(f"合并混淆矩阵: 总计 acc={acc_tot*100:.2f}%  TN={tot['tn']} FP={tot['fp']} FN={tot['fn']} TP={tot['tp']}")

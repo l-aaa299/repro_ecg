@@ -19,7 +19,7 @@ import numpy as np
 import torch
 from sklearn.model_selection import StratifiedGroupKFold
 
-from step2_train_cnn import DATA, RESULT_DIR, train_one_fold
+from step2_train_cnn import DATA_DIR, RESULT_DIR, train_one_fold
 
 
 def main():
@@ -30,6 +30,8 @@ def main():
     ap.add_argument("--batch-size", type=int, default=10)
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--data", type=str, default="beats_noisy.npz",
+                    help="data/processed 下的 npz 文件名（如 beats_denoised.npz）")
     ap.add_argument("--out", type=str, default="step2b_subject_split.json")
     args = ap.parse_args()
 
@@ -40,14 +42,15 @@ def main():
     print("划分方式: 按病人 (subject-wise) —— 同一病人的心搏不会同时出现在训练和测试里")
     print()
 
-    d = np.load(DATA, allow_pickle=True)
+    data_path = args.data if os.path.isabs(args.data) else os.path.join(DATA_DIR, args.data)
+    print(f"数据文件: {data_path}")
+    d = np.load(data_path, allow_pickle=True)
     X, y, groups = d["X"].astype(np.float32), d["y"].astype(np.int64), d["groups"]
     patients = np.unique(groups)
     n_mi = len(np.unique(groups[y == 1]))
     n_ok = len(np.unique(groups[y == 0]))
     print(f"病人总数: {len(patients)}  其中心梗: {n_mi}  健康: {n_ok}")
     print(f"心搏总数: {len(y):,}  正常: {int((y==0).sum()):,}  心梗: {int((y==1).sum()):,}")
-    print(f"参考: 按心搏随机划分的小跑结果(1折3轮)=99.71%，论文=93.53%")
     print()
 
     sgkf = StratifiedGroupKFold(n_splits=args.folds, shuffle=True, random_state=args.seed)
