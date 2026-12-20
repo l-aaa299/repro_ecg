@@ -1,0 +1,12 @@
+# Python 环境（约 3 GB，不进仓库）
+.venv/
+__pycache__/
+*.pyc
+
+# 数据（原始 PTBDB 约 1.7 GB + 处理后的 npz 约 110 MB；按 README 从 PhysioNet 下载并生成）
+data/
+tmp/
+
+# 其他
+*.miora
+*.whl
